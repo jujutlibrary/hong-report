@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>홍길동전 이야기 탐험</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Gothic:wght@400;700&display=swap');
+
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #FFC107;
+            --accent-color: #FF5722;
+            --bg-color: #E0F7FA;
+            --chat-bg: #FFFFFF;
+            --text-color: #333333;
+        }
+
+        body {
+            font-family: 'Nanum Gothic', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 30px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+
+        h1 {
+            font-family: 'Jua', sans-serif;
+            margin: 0;
+            font-size: 2em;
+            text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.2);
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 70px);
+            overflow: hidden;
+        }
+
+        #cy {
+            flex: 2;
+            background-color: #ffffff;
+            border-right: 5px solid #AED581;
+            position: relative;
+        }
+
+        #chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #FFF9C4;
+            /* Light yellow for friendly feel */
+            box-shadow: -2px 0 5px rgba(0, 0, 0, 0.05);
+            max-width: 450px;
+            min-width: 350px;
+        }
+
+        .chat-header {
+            background-color: var(--secondary-color);
+            padding: 15px;
+            font-family: 'Jua', sans-serif;
+            font-size: 1.2em;
+            color: #5D4037;
+            text-align: center;
+            border-bottom: 2px solid #FFCA28;
+        }
+
+        #messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 20px;
+            font-size: 1em;
+            line-height: 1.4;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .bot-message {
+            background-color: white;
+            border: 2px solid var(--primary-color);
+            color: var(--text-color);
+            align-self: flex-start;
+            border-top-left-radius: 5px;
+        }
+
+        .user-message {
+            background-color: var(--accent-color);
+            color: white;
+            align-self: flex-end;
+            border-top-right-radius: 5px;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-area {
+            padding: 15px;
+            background-color: white;
+            border-top: 1px solid #ddd;
+            display: flex;
+            gap: 10px;
+        }
+
+        #user-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 1em;
+            font-family: 'Nanum Gothic', sans-serif;
+            transition: border-color 0.3s;
+        }
+
+        #user-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        #send-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-family: 'Jua', sans-serif;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        #send-btn:hover {
+            background-color: #43A047;
+            transform: scale(1.05);
+        }
+
+        #send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+            font-size: 0.9em;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+            z-index: 5;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            #cy {
+                height: 50%;
+                border-right: none;
+                border-bottom: 5px solid #AED581;
+            }
+
+            #chat-container {
+                height: 50%;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>📖 홍길동전 지식 탐험 🔍</h1>
+    </header>
+
+    <div class="container">
+        <div id="cy">
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="dot" style="background:#FF7043"></div>주인공/인물
+                </div>
+                <div class="legend-item">
+                    <div class="dot" style="background:#42A5F5"></div>작품
+                </div>
+                <div class="legend-item">
+                    <div class="dot" style="background:#66BB6A"></div>주제/사상
+                </div>
+                <div class="legend-item">
+                    <div class="dot" style="background:#AB47BC"></div>장소/기타
+                </div>
+            </div>
+        </div>
+        <div id="chat-container">
+            <div class="chat-header">
+                궁금한 점을 물어보세요! 🤖
+            </div>
+            <div id="messages">
+                <div class="message bot-message">
+                    안녕! 나는 홍길동전 챗봇이야.<br>
+                    화면 왼쪽의 그래프를 보면서 궁금한 걸 물어봐 줘!<br>
+                    예: "홍길동전의 작가는 누구야?", "홍길동은 누구 아들이야?"
+                </div>
+            </div>
+            <div class="input-area">
+                <input type="text" id="user-input" placeholder="여기에 질문을 입력하세요..." onkeypress="handleKeyPress(event)">
+                <button id="send-btn" onclick="sendMessage()">보내기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // TTL 데이터 (하드코딩된 파싱 데이터)
+        // 실제로는 RDF 파서를 사용할 수도 있지만, 데모를 위해 직접 구조화합니다.
+        const data = {
+            nodes: [
+                { id: 'Novel', label: '소설', type: 'Class' },
+                { id: 'Author', label: '작가', type: 'Class' },
+                { id: 'Character', label: '등장인물', type: 'Class' },
+                { id: 'SocialProblem', label: '사회문제', type: 'Class' },
+                { id: 'IdealState', label: '이상국가', type: 'Class' },
+                { id: 'Theme', label: '주제', type: 'Class' },
+
+                { id: 'HongGildongJeon', label: '홍길동전', type: 'Novel' },
+                { id: 'HeoGyun', label: '허균', type: 'Author' },
+                { id: 'HongGildong', label: '홍길동', type: 'Character' },
+                { id: 'HongGildongFather', label: '홍길동의 아버지', type: 'Character' },
+                { id: 'Discrimination', label: '신분 차별', type: 'SocialProblem', description: "서자로 태어나 신분 차별을 받음" },
+                { id: 'Yuldoguk', label: '율도국', type: 'IdealState', description: "능력에 따라 사람이 존중받는 나라" },
+                { id: 'SocialInequality', label: '사회적 불평등', type: 'Theme', description: "신분 제도의 부당함" },
+                { id: 'Justice', label: '정의', type: 'Theme', description: "정의로운 사회에 대한 열망" },
+                { id: 'IdealSociety', label: '이상 사회', type: 'Theme', description: "모두가 평등한 사회" },
+                { id: 'Yangban', label: '양반', type: 'Class', description: "조선시대의 지배 계층" }
+            ],
+            edges: [
+                { source: 'HongGildongJeon', target: 'Novel', label: '종류(type)' },
+                { source: 'HeoGyun', target: 'Author', label: '종류(type)' },
+                { source: 'HongGildong', target: 'Character', label: '종류(type)' },
+
+                { source: 'HongGildongJeon', target: 'HeoGyun', label: '작가(author)' },
+                { source: 'HongGildongJeon', target: 'SocialInequality', label: '주제(theme)' },
+                { source: 'HongGildongJeon', target: 'Justice', label: '주제(theme)' },
+                { source: 'HongGildongJeon', target: 'IdealSociety', label: '주제(theme)' },
+
+                { source: 'HongGildong', target: 'HongGildongJeon', label: '주인공(isMainCharacterOf)' },
+                { source: 'HongGildong', target: 'HongGildongFather', label: '아들(isSonOf)' },
+                { source: 'HongGildong', target: 'Discrimination', label: '고통받음(suffersFrom)' },
+                { source: 'HongGildong', target: 'Yuldoguk', label: '건국(establishes)' },
+
+                { source: 'HongGildongFather', target: 'Character', label: '종류(type)' },
+                { source: 'HongGildongFather', target: 'Yangban', label: '신분(status)' }
+            ]
+        };
+
+        // Cytoscape 초기화
+        var cy = cytoscape({
+            container: document.getElementById('cy'),
+            elements: [
+                // Nodes
+                ...data.nodes.map(n => ({
+                    data: { id: n.id, label: n.label, type: n.type, desc: n.description || '' }
+                })),
+                // Edges
+                ...data.edges.map((e, i) => ({
+                    data: { id: 'e' + i, source: e.source, target: e.target, label: e.label }
+                }))
+            ],
+            style: [
+                {
+                    selector: 'node',
+                    style: {
+                        'label': 'data(label)',
+                        'text-valign': 'center',
+                        'text-halign': 'center',
+                        'color': '#fff',
+                        'text-outline-width': 2,
+                        'text-outline-color': '#555',
+                        'font-family': 'Jua',
+                        'font-size': '14px',
+                        'width': '60px',
+                        'height': '60px'
+                    }
+                },
+                {
+                    selector: 'node[type="Novel"]',
+                    style: { 'background-color': '#42A5F5', 'width': '80px', 'height': '80px', 'font-size': '16px' }
+                },
+                {
+                    selector: 'node[type="Author"]',
+                    style: { 'background-color': '#AB47BC' }
+                },
+                {
+                    selector: 'node[type="Character"]',
+                    style: { 'background-color': '#FF7043' }
+                },
+                {
+                    selector: 'node[type="Theme"]',
+                    style: { 'background-color': '#66BB6A' }
+                },
+                {
+                    selector: 'node[type="SocialProblem"]',
+                    style: { 'background-color': '#EF5350' }
+                },
+                {
+                    selector: 'node[type="IdealState"]',
+                    style: { 'background-color': '#FFCA28', 'color': '#333', 'text-outline-width': 0 }
+                },
+                {
+                    selector: 'node[type="Class"]',
+                    style: { 'background-color': '#9E9E9E', 'width': '40px', 'height': '40px', 'font-size': '10px', 'opacity': 0.7 }
+                },
+                {
+                    selector: 'edge',
+                    style: {
+                        'width': 2,
+                        'line-color': '#ccc',
+                        'target-arrow-color': '#ccc',
+                        'target-arrow-shape': 'triangle',
+                        'curve-style': 'bezier',
+                        'label': 'data(label)',
+                        'font-size': '10px',
+                        'color': '#777',
+                        'text-background-opacity': 1,
+                        'text-background-color': '#fff',
+                        'text-background-shape': 'roundrectangle',
+                        'text-background-padding': '2px'
+                    }
+                },
+                {
+                    selector: ':selected',
+                    style: {
+                        'border-width': 3,
+                        'border-color': '#333'
+                    }
+                }
+            ],
+            layout: {
+                name: 'cose',
+                animate: true,
+                padding: 30,
+                componentSpacing: 100,
+                nodeOverlap: 10,
+                idealEdgeLength: 100,
+                edgeElasticity: 100
+            }
+        });
+
+        // 노드 클릭 이벤트
+        cy.on('tap', 'node', function (evt) {
+            var node = evt.target;
+            var label = node.data('label');
+            var desc = node.data('desc');
+
+            let msg = `<strong>${label}</strong>`;
+            if (desc) msg += `<br>${desc}`;
+            else msg += `을(를) 선택했구나!`;
+
+            addBotMessage(msg);
+        });
+
+        // 챗봇 기능
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // 사용자 메시지 표시
+            const messages = document.getElementById('messages');
+            const userDiv = document.createElement('div');
+            userDiv.className = 'message user-message';
+            userDiv.textContent = text;
+            messages.appendChild(userDiv);
+
+            input.value = '';
+            messages.scrollTop = messages.scrollHeight;
+
+            // 답변 생성 (지연 효과)
+            setTimeout(() => {
+                const response = generateResponse(text);
+                addBotMessage(response);
+            }, 500);
+        }
+
+        function addBotMessage(htmlContent) {
+            const messages = document.getElementById('messages');
+            const botDiv = document.createElement('div');
+            botDiv.className = 'message bot-message';
+            botDiv.innerHTML = htmlContent;
+            messages.appendChild(botDiv);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        // 간단한 질의응답 로직
+        function generateResponse(query) {
+            const q = query.toLowerCase();
+
+            // 1. 작가 질문
+            if (q.includes('작가') || q.includes('지은이') || q.includes('누가') || q.includes('허균')) {
+                highlightNode('HeoGyun');
+                return "'홍길동전'의 작가는 <strong>허균</strong>이야. 우리나라 최초의 한글 소설이라고도 해!";
+            }
+
+            // 2. 주인공 질문
+            if (q.includes('주인공') || q.includes('홍길동')) {
+                highlightNode('HongGildong');
+                return "주인공은 <strong>홍길동</strong>이야. 아버지를 아버지라 부르지 못하고 형을 형이라 부르지 못해 집을 떠났지.";
+            }
+
+            // 3. 가족(아버지) 질문
+            if (q.includes('아빠') || q.includes('아버지') || q.includes('가족')) {
+                highlightNode('HongGildongFather');
+                highlightNode('Yangban');
+                return "홍길동의 아버지는 **양반**이었지만, 홍길동은 어머니가 첩이라서 서자였어. 그래서 차별을 받았단다.";
+            }
+
+            // 3.5 신분/양반 질문 (추가)
+            if (q.includes('신분') || q.includes('양반')) {
+                highlightNode('Yangban');
+                highlightNode('Discrimination');
+                return "조선 시대에는 '양반'이라는 높은 신분이 있었어. 홍길동은 아버지가 양반이었지만 서자라서 차별을 받았지.";
+            }
+
+            // 4. 차별/사회문제
+            if (q.includes('차별') || q.includes('문제') || q.includes('서자')) {
+                highlightNode('Discrimination');
+                return "홍길동은 서자로 태어나서 <strong>신분 차별</strong>을 받았어. 이게 바로 그 당시의 큰 사회적 문제였지.";
+            }
+
+            // 5. 율도국/이상국가
+            if (q.includes('율도국') || q.includes('나라') || q.includes('세운')) {
+                highlightNode('Yuldoguk');
+                return "홍길동은 나중에 <strong>율도국</strong>이라는 나라를 세웠어. 그곳은 능력에 따라 사람이 존중받는 이상적인 나라야.";
+            }
+
+            // 6. 주제
+            if (q.includes('주제') || q.includes('교훈')) {
+                highlightNode('SocialInequality');
+                highlightNode('Justice');
+                highlightNode('IdealSociety');
+                return "이 소설의 주제는 신분 제도의 부당함을 알리고, 정의롭고 평등한 <strong>이상 사회</strong>를 꿈꾸는 것이야.";
+            }
+
+            // 기본 답변
+            return "음, 그건 잘 모르겠어. 그래프에 있는 '홍길동', '허균', '율도국' 같은 단어를 포함해서 물어봐 줄래?";
+        }
+
+        function highlightNode(id) {
+            const node = cy.$('#' + id);
+            if (node) {
+                cy.animate({
+                    fit: { eles: node, padding: 50 },
+                    duration: 500
+                });
+                node.flashClass('highlighted', 1500);
+                // 시각적 강조 효과
+                const originalColor = node.style('background-color');
+                node.animate({
+                    style: { 'background-color': '#FFFF00', 'width': '80px', 'height': '80px' }
+                }, {
+                    duration: 300,
+                    complete: () => {
+                        node.animate({
+                            style: { 'background-color': originalColor, 'width': '60px', 'height': '60px' }
+                        }, 300);
+                    }
+                });
+            }
+        }
+    </script>
+
+</body>
+
+</html>

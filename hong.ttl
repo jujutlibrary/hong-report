@@ -1,0 +1,41 @@
+@prefix ex: <http://example.org/honggildong#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# 작품 정보
+ex:HongGildongJeon rdf:type ex:Novel ;
+    ex:title "홍길동전" ;
+    ex:author ex:HeoGyun ;
+    ex:theme ex:SocialInequality , ex:Justice , ex:IdealSociety .
+
+# 작가
+ex:HeoGyun rdf:type ex:Author ;
+    ex:name "허균" .
+
+# 주인공
+ex:HongGildong rdf:type ex:Character ;
+    ex:isMainCharacterOf ex:HongGildongJeon ;
+    ex:isSonOf ex:HongGildongFather ;
+    ex:suffersFrom ex:Discrimination ;
+    ex:establishes ex:Yuldoguk .
+
+# 가족 관계
+ex:HongGildongFather rdf:type ex:Character ;
+    ex:hasSocialStatus ex:Yangban .
+
+# 사회적 문제
+ex:Discrimination rdf:type ex:SocialProblem ;
+    ex:description "서자로 태어나 신분 차별을 받음" .
+
+# 이상 사회
+ex:Yuldoguk rdf:type ex:IdealState ;
+    ex:description "능력에 따라 사람이 존중받는 나라" .
+
+# 주제 개념
+ex:SocialInequality rdf:type ex:Theme ;
+    ex:description "신분 제도의 부당함" .
+
+ex:Justice rdf:type ex:Theme ;
+    ex:description "정의로운 사회에 대한 열망" .
+
+ex:IdealSociety rdf:type ex:Theme ;
+    ex:description "모두가 평등한 사회" .
